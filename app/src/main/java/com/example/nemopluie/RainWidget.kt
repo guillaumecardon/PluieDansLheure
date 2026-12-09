@@ -25,6 +25,11 @@ import java.time.format.DateTimeFormatter
 
 class RainWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = RainWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        RainUpdateWorker.enqueuePeriodicWork(context.applicationContext)
+    }
 }
 
 class RefreshAction : ActionCallback {
@@ -94,7 +99,7 @@ class RainWidget : GlanceAppWidget() {
 
                 Spacer(modifier = GlanceModifier.height(8.dp))
 
-                // Forecast timeline items (capped at max 9 items, without intermediate Spacers to keep Row children count <= 10)
+                // Forecast timeline items
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -189,7 +194,7 @@ class RainWidget : GlanceAppWidget() {
                             text = "Mis à jour le $updateTimeStr",
                             style = TextStyle(
                                 color = ColorProvider(day = Color.White.copy(alpha = 0.7f), night = Color.White.copy(alpha = 0.7f)),
-                                fontSize = 8.sp
+                                fontSize = 10.sp
                             )
                         )
                     }
