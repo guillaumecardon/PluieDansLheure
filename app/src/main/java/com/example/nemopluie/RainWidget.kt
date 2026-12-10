@@ -1,6 +1,8 @@
 package com.example.nemopluie
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -14,14 +16,34 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
-import androidx.glance.layout.*
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.compose.ui.graphics.Color
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+// ---------- Couleurs ----------
+private val WidgetBackground = Color(0xFF003399)
+private val NoRainColor = Color.White.copy(alpha = 0.9f)
+private val LightRainColor = Color(0xFF80EAEB)
+private val MediumRainColor = Color(0xFF00B4D8)
+private val HeavyRainColor = Color(0xFF03045E)
 
 class RainWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = RainWidget()
@@ -48,167 +70,176 @@ class RainWidget : GlanceAppWidget() {
 
             val zoneId = try { ZoneId.of(timezone) } catch (_: Exception) { ZoneId.systemDefault() }
             val timeFormatter = DateTimeFormatter.ofPattern("HH'h'mm")
+            val dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM HH'h'mm")
 
             val updateTimeStr = try {
                 if (!rainData?.updateTime.isNullOrEmpty()) {
-                    Instant.parse(rainData.updateTime).atZone(zoneId).format(DateTimeFormatter.ofPattern("dd/MM/yyyy à HH'h'mm"))
-                } else {
-                    ""
-                }
+                    Instant.parse(rainData.updateTime).atZone(zoneId).format(dateTimeFormatter)
+                } else ""
             } catch (_: Exception) {
                 rainData?.updateTime ?: ""
             }
+            val localRefreshTimeStr = LocalDateTime.now().format(dateTimeFormatter)
 
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(Color(0xFF003399))
-                    .padding(10.dp)
+                    .background(WidgetBackground)
+                    .padding(horizontal = 6.dp, vertical = 8.dp)
+                    .clickable(actionRunCallback<RefreshAction>())
             ) {
-                // Title and Refresh Button
-                Row(
+                // ---------- Titre ----------
+                Text(
+                    text = "PRÉCIPITATIONS DANS L'HEURE",
                     modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Vertical.CenterVertically
-                ) {
-                    Text(
-                        text = "PRÉCIPITATIONS DANS L'HEURE",
-                        style = TextStyle(
-                            color = ColorProvider(day = Color.White, night = Color.White),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = white(),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = GlanceModifier.defaultWeight())
-                    Box(
-                        modifier = GlanceModifier
-                            .background(Color.White.copy(alpha = 0.2f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                            .clickable(actionRunCallback<RefreshAction>()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "↻ Actualiser",
-                            style = TextStyle(
-                                color = ColorProvider(day = Color.White, night = Color.White),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-                }
+                )
 
-                Spacer(modifier = GlanceModifier.height(8.dp))
+                Spacer(modifier = GlanceModifier.height(10.dp))
 
-                // Forecast timeline items
+                // ---------- Timeline : occupe tout l'espace restant ----------
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                     verticalAlignment = Alignment.Vertical.Top
                 ) {
                     if (forecast.isEmpty()) {
                         repeat(6) {
-                            Column(
-                                modifier = GlanceModifier.defaultWeight(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .height(20.dp)
-                                        .background(Color.White.copy(alpha = 0.9f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = "∅", style = TextStyle(color = ColorProvider(day = Color.Gray, night = Color.Gray), fontSize = 10.sp))
-                                }
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                                Text(
-                                    text = "--h--",
-                                    style = TextStyle(color = ColorProvider(day = Color.White, night = Color.White), fontSize = 8.sp)
-                                )
-                            }
+                            RainSlot(color = NoRainColor, symbol = "∅", time = "--h--")
                         }
                     } else {
                         forecast.forEach { item ->
-                            val (bgColor, textColor, label) = when (item.rainIntensity) {
-                                2 -> Triple(Color(0xFF80EAEB), Color.Black, "")
-                                3 -> Triple(Color(0xFF00B4D8), Color.White, "")
-                                4 -> Triple(Color(0xFF03045E), Color.White, "")
-                                else -> Triple(Color.White.copy(alpha = 0.9f), Color.Gray, "∅")
+                            val (color, symbol) = when (item.rainIntensity) {
+                                2 -> LightRainColor to ""
+                                3 -> MediumRainColor to ""
+                                4 -> HeavyRainColor to ""
+                                else -> NoRainColor to "∅"
                             }
-
                             val itemTimeStr = try {
                                 Instant.parse(item.time).atZone(zoneId).format(timeFormatter)
-                            } catch (_: Exception) {
-                                ""
-                            }
+                            } catch (_: Exception) { "" }
 
-                            Column(
-                                modifier = GlanceModifier.defaultWeight(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .height(20.dp)
-                                        .background(bgColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (label.isNotEmpty()) {
-                                        Text(text = label, style = TextStyle(color = ColorProvider(day = textColor, night = textColor), fontSize = 9.sp))
-                                    }
-                                }
-                                Spacer(modifier = GlanceModifier.height(2.dp))
-                                Text(
-                                    text = itemTimeStr,
-                                    style = TextStyle(color = ColorProvider(day = Color.White, night = Color.White), fontSize = 8.sp)
-                                )
-                            }
+                            RainSlot(color = color, symbol = symbol, time = itemTimeStr)
                         }
                     }
                 }
 
-                Spacer(modifier = GlanceModifier.height(8.dp))
+                Spacer(modifier = GlanceModifier.height(12.dp))
 
-                // Legend at bottom
+                // ---------- Légende ----------
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.Vertical.CenterVertically
                 ) {
-                    LegendItem("∅", "Pas de pluie", Color.White)
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    LegendItem("💧", "Faibles", Color(0xFF80EAEB))
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    LegendItem("💧", "Modérées", Color(0xFF00B4D8))
-                    Spacer(modifier = GlanceModifier.width(4.dp))
-                    LegendItem("💧", "Fortes", Color(0xFF03045E))
+                    LegendItem(NoRainColor, "Pas de pluie", symbol = "∅")
+                    Spacer(modifier = GlanceModifier.width(10.dp))
+                    LegendItem(LightRainColor, "Faibles")
+                    Spacer(modifier = GlanceModifier.width(10.dp))
+                    LegendItem(MediumRainColor, "Modérées")
+                    Spacer(modifier = GlanceModifier.width(10.dp))
+                    LegendItem(HeavyRainColor, "Fortes")
                 }
 
-                if (updateTimeStr.isNotEmpty()) {
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Mis à jour le $updateTimeStr",
-                            style = TextStyle(
-                                color = ColorProvider(day = Color.White.copy(alpha = 0.7f), night = Color.White.copy(alpha = 0.7f)),
-                                fontSize = 10.sp
-                            )
-                        )
-                    }
-                }
+                Spacer(modifier = GlanceModifier.height(12.dp))
+
+                // ---------- Heures de mise à jour ----------
+                val combinedText =
+                    if (updateTimeStr.isNotEmpty()) "API $updateTimeStr  |  Widget $localRefreshTimeStr"
+                    else "Widget $localRefreshTimeStr"
+
+                Text(
+                    text = combinedText,
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = ColorProvider(
+                            day = Color.White.copy(alpha = 0.7f),
+                            night = Color.White.copy(alpha = 0.7f)
+                        ),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center
+                    )
+                )
             }
         }
     }
 }
 
-@androidx.compose.runtime.Composable
-fun LegendItem(symbol: String, label: String, badgeColor: Color) {
-    Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-        Text(text = symbol, style = TextStyle(color = ColorProvider(day = badgeColor, night = badgeColor), fontSize = 9.sp))
-        Spacer(modifier = GlanceModifier.width(2.dp))
-        Text(text = label, style = TextStyle(color = ColorProvider(day = Color.White, night = Color.White), fontSize = 8.sp))
+/** Une colonne de la timeline : case colorée (qui s'étire en hauteur) + heure. */
+@Composable
+private fun RowScope.RainSlot(color: Color, symbol: String, time: String) {
+    Column(
+        modifier = GlanceModifier
+            .fillMaxHeight()
+            .defaultWeight()
+            .padding(horizontal = 1.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .defaultWeight()
+                .background(color),
+            contentAlignment = Alignment.Center
+        ) {
+            if (symbol.isNotEmpty()) {
+                Text(
+                    text = symbol,
+                    style = TextStyle(
+                        color = ColorProvider(day = Color.Gray, night = Color.Gray),
+                        fontSize = 18.sp
+                    )
+                )
+            }
+        }
+        Spacer(modifier = GlanceModifier.height(3.dp))
+        Text(
+            text = time,
+            maxLines = 1,
+            style = TextStyle(
+                color = white(),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center
+            )
+        )
     }
 }
+
+/** Pastille de couleur + libellé. */
+@Composable
+fun LegendItem(color: Color, label: String, symbol: String = "") {
+    Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+        // Fine bordure blanche pour que la pastille « Fortes » reste visible sur le fond bleu
+        Box(
+            modifier = GlanceModifier
+                .size(16.dp)
+                .background(Color.White.copy(alpha = 0.9f))
+                .padding(1.dp)
+        ) {
+            Box(
+                modifier = GlanceModifier.fillMaxSize().background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                if (symbol.isNotEmpty()) {
+                    Text(
+                        text = symbol,
+                        style = TextStyle(
+                            color = ColorProvider(day = Color.Gray, night = Color.Gray),
+                            fontSize = 11.sp
+                        )
+                    )
+                }
+            }
+        }
+        Spacer(modifier = GlanceModifier.width(4.dp))
+        Text(text = label, maxLines = 1, style = TextStyle(color = white(), fontSize = 12.sp))
+    }
+}
+
+private fun white() = ColorProvider(day = Color.White, night = Color.White)
