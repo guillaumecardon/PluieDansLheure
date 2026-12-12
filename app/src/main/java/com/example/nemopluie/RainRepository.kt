@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.util.UUID
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.resume
@@ -29,9 +30,32 @@ data class RainData(
 )
 
 object RainRepository {
-    private fun generateJwtToken(): String {
-        val header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}"
-        val payload = "{\"jti\":\"12345678-1234-1234-1234-123456789abc\",\"iat\":1740000000,\"exp\":1999999999}"
+    private fun getOrCreateJti(context: Context): String {
+        val prefs = context.getSharedPreferences("rain_prefs", Context.MODE_PRIVATE)
+        var jti = prefs.getString("jwt_jti", null)
+        if (jti.isNullOrEmpty()) {
+            jti = UUID.randomUUID().toString()
+            prefs.edit().putString("jwt_jti", jti).apply()
+        }
+        return jti
+    }
+
+    fun generateJwtToken(context: Context): String {
+        val headerJson = JSONObject().apply {
+            put("alg", "HS256")
+            put("typ", "JWT")
+        }
+        val header = headerJson.toString()
+
+        val now = System.currentTimeMillis() / 1000
+        val expTime = now + (7 * 24 * 60 * 60) // 1 week later
+
+        val payloadJson = JSONObject().apply {
+            put("jti", getOrCreateJti(context))
+            put("iat", now)
+            put("exp", expTime)
+        }
+        val payload = payloadJson.toString()
 
         val encodedHeader = Base64.encodeToString(header.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         val encodedPayload = Base64.encodeToString(payload.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
@@ -74,7 +98,7 @@ object RainRepository {
                 }
             }
 
-            val token = generateJwtToken()
+            val token = generateJwtToken(context)
             val urlString = "https://data-gp.meteofrance.com/wsft/nowcast/rain?lat=$lat&lon=$lon&token=$token"
             val responseStr = URL(urlString).readText()
 
