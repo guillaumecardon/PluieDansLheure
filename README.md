@@ -24,7 +24,7 @@ Elle se base sur les prévisions de Météo-France
 - **Tâches de fond** : [Android WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) (v2.12.0)
 - **Localisation** : Google Play Services Location (v21.4.0)
 - **Build System** : Gradle avec Version Catalogs (`libs.versions.toml`)
-- **SDK Cible** : Android 17 (compileSdk/targetSdk 37, minSdk 36)
+- **SDK Cible** : Android 17 (compileSdk/targetSdk 37, minSdk 29)
 
 ---
 
