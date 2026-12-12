@@ -32,7 +32,7 @@ Elle se base sur les prévisions de Météo-France
 
 Pour compiler et exécuter le projet, vous devez configurer la clé secrète de l'API Météo-France :
 
-1. Créez (ou modifiez) un fichier `local.properties` à la racine du projet (`D:/laragon/www/NemoPluie/local.properties`).
+1. Créez (ou modifiez) un fichier `local.properties` à la racine du projet (`D:/laragon/www/PluieDansHeure/local.properties`).
 2. Ajoutez votre clé secrète sous la forme suivante :
    ```properties
    METEO_SECRET=votre_cle_secrete_meteo_france
