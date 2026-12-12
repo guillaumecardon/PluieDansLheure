@@ -16,6 +16,7 @@ import java.util.UUID
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.resume
+import androidx.core.content.edit
 
 data class RainForecastItem(
     val time: String,
@@ -35,7 +36,7 @@ object RainRepository {
         var jti = prefs.getString("jwt_jti", null)
         if (jti.isNullOrEmpty()) {
             jti = UUID.randomUUID().toString()
-            prefs.edit().putString("jwt_jti", jti).apply()
+            prefs.edit { putString("jwt_jti", jti) }
         }
         return jti
     }
@@ -61,7 +62,7 @@ object RainRepository {
         val encodedPayload = Base64.encodeToString(payload.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
         val dataToSign = "$encodedHeader.$encodedPayload"
-        val secret = "84a38db8cdd662a2642f526f11588e7e"
+        val secret = BuildConfig.METEO_SECRET
 
         val secretKey = SecretKeySpec(secret.toByteArray(StandardCharsets.UTF_8), "HmacSHA256")
         val mac = Mac.getInstance("HmacSHA256")
