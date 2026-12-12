@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "com.nautilus.pluiedansheure"
-        minSdk = 36
+        minSdk = 29
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
