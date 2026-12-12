@@ -3,6 +3,7 @@ package com.example.nemopluie
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.util.Base64
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.Dispatchers
@@ -10,12 +11,15 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
+import java.nio.charset.StandardCharsets
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.resume
 
 data class RainForecastItem(
     val time: String,
     val rainIntensity: Int,
-    val rainIntensityDescription: String
+    val rainIntensityDescription: String,
 )
 
 data class RainData(
@@ -25,7 +29,25 @@ data class RainData(
 )
 
 object RainRepository {
-    private const val API_TOKEN = "__Wj7dVSTjV9YGu1guveLyDq0g7S7TfTjaHBTPTpO0kj8__"
+    private fun generateJwtToken(): String {
+        val header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}"
+        val payload = "{\"jti\":\"12345678-1234-1234-1234-123456789abc\",\"iat\":1740000000,\"exp\":1999999999}"
+
+        val encodedHeader = Base64.encodeToString(header.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        val encodedPayload = Base64.encodeToString(payload.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+
+        val dataToSign = "$encodedHeader.$encodedPayload"
+        val secret = "84a38db8cdd662a2642f526f11588e7e"
+
+        val secretKey = SecretKeySpec(secret.toByteArray(StandardCharsets.UTF_8), "HmacSHA256")
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(secretKey)
+        val signatureBytes = mac.doFinal(dataToSign.toByteArray(StandardCharsets.UTF_8))
+
+        val encodedSignature = Base64.encodeToString(signatureBytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+
+        return "$encodedHeader.$encodedPayload.$encodedSignature"
+    }
 
     suspend fun fetchRainData(context: Context): RainData? = withContext(Dispatchers.IO) {
         try {
@@ -52,23 +74,25 @@ object RainRepository {
                 }
             }
 
-            val urlString = "https://webservice.meteofrance.com/v3/rain?lat=$lat&lon=$lon&token=$API_TOKEN"
+            val token = generateJwtToken()
+            val urlString = "https://data-gp.meteofrance.com/wsft/nowcast/rain?lat=$lat&lon=$lon&token=$token"
             val responseStr = URL(urlString).readText()
 
             val json = JSONObject(responseStr)
-            val properties = json.getJSONObject("properties")
-            val timezone = properties.optString("timezone", "Europe/Paris")
-            val updateTime = json.optString("update_time", "")
-            val forecastArray = properties.getJSONArray("forecast")
+            val timezone = json.optString("timezone", "Europe/Paris")
+            val updateTime = json.optString("updated_on", "")
+
+            val forecastArray = json.optJSONArray("forecast")
+                ?: org.json.JSONArray()
 
             val forecastList = mutableListOf<RainForecastItem>()
             for (i in 0 until forecastArray.length()) {
                 val item = forecastArray.getJSONObject(i)
                 forecastList.add(
                     RainForecastItem(
-                        time = item.getString("time"),
-                        rainIntensity = item.getInt("rain_intensity"),
-                        rainIntensityDescription = item.optString("rain_intensity_description", "")
+                        time = item.optString("dt",  ""),
+                        rainIntensity = item.optInt("rain", 0),
+                        rainIntensityDescription = item.optString("desc", "")
                     )
                 )
             }

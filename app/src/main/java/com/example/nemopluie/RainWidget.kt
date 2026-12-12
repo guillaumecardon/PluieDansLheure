@@ -41,9 +41,9 @@ import java.time.format.DateTimeFormatter
 // ---------- Couleurs ----------
 private val WidgetBackground = Color(0xFF003399)
 private val NoRainColor = Color.White.copy(alpha = 0.9f)
-private val LightRainColor = Color(0xFF80EAEB)
-private val MediumRainColor = Color(0xFF00B4D8)
-private val HeavyRainColor = Color(0xFF03045E)
+private val LightRainColor = Color(0xFF007AD3)
+private val MediumRainColor = Color(0xFFFF7400)
+private val HeavyRainColor = Color(0xFFAD0000)
 
 class RainWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = RainWidget()
@@ -52,6 +52,16 @@ class RainWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onEnabled(context)
         RainUpdateWorker.enqueuePeriodicWork(context.applicationContext)
     }
+
+    override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        RainUpdateWorker.enqueuePeriodicWork(context.applicationContext)
+    }
+}
+
+private fun parseTimestamp(value: String): Instant {
+    val epoch = value.toLongOrNull() ?: 0L
+    return Instant.ofEpochSecond(epoch)
 }
 
 class RefreshAction : ActionCallback {
@@ -74,7 +84,7 @@ class RainWidget : GlanceAppWidget() {
 
             val updateTimeStr = try {
                 if (!rainData?.updateTime.isNullOrEmpty()) {
-                    Instant.parse(rainData.updateTime).atZone(zoneId).format(dateTimeFormatter)
+                    parseTimestamp(rainData.updateTime).atZone(zoneId).format(dateTimeFormatter)
                 } else ""
             } catch (_: Exception) {
                 rainData?.updateTime ?: ""
@@ -109,8 +119,8 @@ class RainWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.Vertical.Top
                 ) {
                     if (forecast.isEmpty()) {
-                        repeat(6) {
-                            RainSlot(color = NoRainColor, symbol = "∅", time = "--h--")
+                        repeat(9) {
+                            RainSlot(color = NoRainColor, symbol = "?", time = "--h--")
                         }
                     } else {
                         forecast.forEach { item ->
@@ -121,8 +131,8 @@ class RainWidget : GlanceAppWidget() {
                                 else -> NoRainColor to "∅"
                             }
                             val itemTimeStr = try {
-                                Instant.parse(item.time).atZone(zoneId).format(timeFormatter)
-                            } catch (_: Exception) { "" }
+                                parseTimestamp(item.time).atZone(zoneId).format(timeFormatter)
+                            } catch (_: Exception) { item.time }
 
                             RainSlot(color = color, symbol = symbol, time = itemTimeStr)
                         }
@@ -215,7 +225,6 @@ private fun RowScope.RainSlot(color: Color, symbol: String, time: String) {
 @Composable
 fun LegendItem(color: Color, label: String, symbol: String = "") {
     Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-        // Fine bordure blanche pour que la pastille « Fortes » reste visible sur le fond bleu
         Box(
             modifier = GlanceModifier
                 .size(16.dp)
