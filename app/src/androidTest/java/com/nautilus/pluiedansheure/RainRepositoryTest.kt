@@ -1,4 +1,4 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4

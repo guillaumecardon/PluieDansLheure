@@ -1,4 +1,4 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "NemoPluie 🌧️",
+                            text = "Pluie dans l'heure 🌧️",
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "1. Allez sur votre écran d'accueil.\n2. Maintenez l'appui et choisissez 'Widgets'.\n3. Ajoutez le widget 'NemoPluie' pour suivre les précipitations en temps réel selon votre position.",
+                                    text = "1. Allez sur votre écran d'accueil.\n2. Maintenez l'appui et choisissez 'Widgets'.\n3. Ajoutez le widget 'Pluie dans l heure' pour suivre les précipitations en temps réel selon votre position.",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }

@@ -1,6 +1,7 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import android.content.Context
+import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ private val LightRainColor = Color(0xFF007AD3)
 private val MediumRainColor = Color(0xFFFF7400)
 private val HeavyRainColor = Color(0xFFAD0000)
 
+@Keep
 class RainWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = RainWidget()
 
@@ -64,12 +66,14 @@ private fun parseTimestamp(value: String): Instant {
     return Instant.ofEpochSecond(epoch)
 }
 
+@Keep
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         RainWidget().update(context, glanceId)
     }
 }
 
+@Keep
 class RainWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val rainData = RainRepository.fetchRainData(context)

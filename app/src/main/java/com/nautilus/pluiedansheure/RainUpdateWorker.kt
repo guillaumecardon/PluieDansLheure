@@ -1,12 +1,14 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import android.content.Context
+import androidx.annotation.Keep
 import androidx.work.*
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
+@Keep
 class RainUpdateWorker(
     private val context: Context,
     workerParams: WorkerParameters

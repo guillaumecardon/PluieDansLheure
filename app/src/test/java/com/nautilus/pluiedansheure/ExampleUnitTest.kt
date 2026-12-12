@@ -1,4 +1,4 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import org.junit.Test
 

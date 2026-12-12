@@ -1,9 +1,10 @@
-package com.example.nemopluie
+package com.nautilus.pluiedansheure
 
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Base64
+import androidx.annotation.Keep
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.Dispatchers
@@ -18,12 +19,14 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.resume
 import androidx.core.content.edit
 
+@Keep
 data class RainForecastItem(
     val time: String,
     val rainIntensity: Int,
     val rainIntensityDescription: String,
 )
 
+@Keep
 data class RainData(
     val timezone: String,
     val updateTime: String,

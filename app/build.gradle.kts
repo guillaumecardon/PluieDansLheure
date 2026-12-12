@@ -15,13 +15,13 @@ val localProperties = Properties().apply {
 val meteoSecret = localProperties.getProperty("METEO_SECRET") ?: "84a38db8cdd662a2642f526f11588e7e"
 
 android {
-    namespace = "com.example.nemopluie"
+    namespace = "com.nautilus.pluiedansheure"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.nemopluie"
+        applicationId = "com.nautilus.pluiedansheure"
         minSdk = 36
         targetSdk = 37
         versionCode = 1
@@ -35,7 +35,7 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                //packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
