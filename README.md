@@ -1,7 +1,7 @@
 # Pluie dans l'heure 🌧️
 
-**Pluie dans l'heure** est une application Android qui porte son nom, conçue pour fournir des prévisions de précipitations précises dans l'heure directement sur votre écran d'accueil grâce à un widget.
-Elle se base sur les prévisions de Météo-France
+**Pluie dans l'heure** est une application Android qui porte bien son nom, conçue pour fournir des prévisions de précipitations précises dans l'heure directement sur votre écran d'accueil grâce à un widget.
+Vous en avez ras-le-bol de lancer l'application Météo-France, subir une pub, attendre que les données chargent, déplier un encart pour voir les prévisions de pluie ? Bah voila, là c'est directement en widget sur le bureau.
 
 ---
 
